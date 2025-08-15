@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  log-prediction-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.robust
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./logs:/app/logs
+      - ./models:/app/models
+      - ./data:/app/data
+    environment:
+      - LOG_LEVEL=INFO
+      - MODEL_PATH=models/error_critical_predictor.keras
+      - ARTIFACTS_PATH=models/preprocessing_artifacts.joblib
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Add Redis for caching predictions
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+volumes:
+  redis_data: 
